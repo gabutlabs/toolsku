@@ -6,16 +6,20 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationError, field_validator
+
+from toolsku.utils.image import FORMAT_BY_SUFFIX
 
 MAX_SOURCE_BYTES = 20_000_000
 MAX_LOGO_BYTES = 5_000_000
 MAX_REQUEST_BYTES = 26_000_000
-IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
-POSITIONS = {
+Position = Literal[
     "top-left", "top-center", "top-right",
     "middle-left", "center", "middle-right",
     "bottom-left", "bottom-center", "bottom-right",
-}
+]
 
 
 class WatermarkError(ValueError):
@@ -99,10 +103,57 @@ def _parse_pages(value: str) -> tuple[tuple[int, int], ...]:
     return tuple(merged)
 
 
-def _integer(value: str, name: str, low: int, high: int) -> int:
-    if re.fullmatch(r"-?[0-9]{1,3}", value) and low <= int(value) <= high:
+class WatermarkRequest(BaseModel):
+    """Validate form fields in the order used for the first public error."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["text", "logo"]
+    text: str | None = Field(default=None, min_length=1, max_length=120)
+    color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    repeat: Literal["true", "false"] = "false"
+    position: Position | None = None
+    size: int = Field(default=30, ge=5, le=100)
+    opacity: int = Field(default=40, ge=0, le=100)
+    rotation: int = Field(default=0, ge=-180, le=180)
+    pages: Annotated[tuple[tuple[int, int], ...], BeforeValidator(_parse_pages)] = ()
+
+    @field_validator("text", mode="before")
+    @classmethod
+    def single_line(cls, value: str) -> str:
+        if value.splitlines() != [value]:
+            raise ValueError("Expected a single line.")
+        return value.strip()
+
+    @field_validator("size", "opacity", "rotation", mode="before")
+    @classmethod
+    def whole_number(cls, value: str) -> int:
+        # Preserve the multipart syntax. Pydantic would also accept "10.0".
+        if not re.fullmatch(r"-?[0-9]{1,3}", value):
+            raise ValueError("Expected up to three digits.")
         return int(value)
-    raise WatermarkError(f"{name} must be between {low} and {high}.")
+
+
+_FIELD_ERRORS = {
+    "kind": "Choose either text or a logo.",
+    "text": "Enter one line of 1 to 120 characters.",
+    "color": "Choose a color in #RRGGBB format.",
+    "repeat": "Repeat must be true or false.",
+    "position": "Choose a valid position.",
+    "size": "Size must be between 5 and 100.",
+    "opacity": "Opacity must be between 0 and 100.",
+    "rotation": "Rotation must be between -180 and 180.",
+}
+_UNEXPECTED = "Unexpected field for these settings."
+
+
+def _validation_message(exc: ValidationError) -> str:
+    """Expose only the established message, never the submitted values."""
+    error = exc.errors(include_input=False)[0]
+    cause = error.get("ctx", {}).get("error")
+    if isinstance(cause, WatermarkError):
+        return str(cause)
+    return _FIELD_ERRORS.get(str(error["loc"][0]), _UNEXPECTED)
 
 
 def validate_watermark(
@@ -130,42 +181,44 @@ def validate_watermark(
     for key, upload in uploads.items():
         if key == "file" and is_pdf:
             continue
-        if Path(upload.filename).suffix.lower() not in IMAGE_EXTENSIONS:
+        if Path(upload.filename).suffix.lower() not in FORMAT_BY_SUFFIX:
             raise UnsupportedFormat("Choose a supported image format.")
 
-    kind = fields.pop("kind", None)
-    text = color = None
-    if kind == "text" and "logo" not in uploads:
-        raw = fields.pop("text", "")
-        text = raw.strip()
-        if not 1 <= len(text) <= 120 or raw.splitlines() != [raw]:
-            raise WatermarkError("Enter one line of 1 to 120 characters.")
-        color = fields.pop("color", "#000000")
-        if not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
-            raise WatermarkError("Choose a color in #RRGGBB format.")
-    elif kind != "logo" or "logo" not in uploads:
-        raise WatermarkError("Choose either text or a logo.")
+    has_logo = "logo" in uploads
+    if has_logo != (fields.get("kind") == "logo"):
+        raise WatermarkError(_FIELD_ERRORS["kind"])
 
-    repeat = fields.pop("repeat", "false")
-    if repeat not in {"true", "false"}:
-        raise WatermarkError("Repeat must be true or false.")
-    position = None
-    if repeat == "false":
-        position = fields.pop("position", "center")
-        if position not in POSITIONS:
-            raise WatermarkError("Choose a valid position.")
+    # Inactive controls count as unexpected fields. Report them only after
+    # checking the active controls, even if their submitted values are invalid.
+    inactive = set()
+    if has_logo:
+        inactive.update(("text", "color"))
+    else:
+        fields.setdefault("text", "")
+        fields.setdefault("color", "#000000")
+    if fields.get("repeat") == "true":
+        inactive.add("position")
+    else:
+        fields.setdefault("position", "center")
+    if not is_pdf:
+        inactive.add("pages")
 
-    settings = WatermarkSettings(
-        kind=kind,
-        text=text,
-        color=color,
-        size=_integer(fields.pop("size", "30"), "Size", 5, 100),
-        opacity=_integer(fields.pop("opacity", "40"), "Opacity", 0, 100),
-        rotation=_integer(fields.pop("rotation", "0"), "Rotation", -180, 180),
-        repeat=repeat == "true",
-        position=position,
-        page_ranges=_parse_pages(fields.pop("pages", "all")) if is_pdf else (),
+    active = {key: value for key, value in fields.items() if key not in inactive}
+    try:
+        request = WatermarkRequest.model_validate(active)
+    except ValidationError as exc:
+        raise WatermarkError(_validation_message(exc)) from None
+    if inactive.intersection(fields):
+        raise WatermarkError(_UNEXPECTED)
+
+    return WatermarkSettings(
+        kind=request.kind,
+        text=request.text,
+        color=request.color,
+        size=request.size,
+        opacity=request.opacity,
+        rotation=request.rotation,
+        repeat=request.repeat == "true",
+        position=request.position,
+        page_ranges=request.pages,
     )
-    if fields:
-        raise WatermarkError("Unexpected field for these settings.")
-    return settings

@@ -4,9 +4,9 @@ from unittest import TestCase
 
 from PIL import Image, ImageDraw
 
-from toolsku.watermark import UploadInfo, WatermarkError, validate_watermark
-from toolsku.watermark_image import watermark_image
-from toolsku.watermark_layout import fitted_size, placements
+from toolsku.schemas.watermark import UploadInfo, WatermarkError, validate_watermark
+from toolsku.services.watermark.image import watermark_image
+from toolsku.services.watermark.layout import fitted_size, placements
 
 
 class ImageWatermarkTests(TestCase):
@@ -44,7 +44,10 @@ class ImageWatermarkTests(TestCase):
                         pos = "center" if (row, col) == ("middle", "center") else f"{row}-{col}"
                         with self.subTest(size=size, kind=kind, position=pos):
                             result = self.render(position=pos, **kind)
-                            x, y, right, bottom = result.getbbox()
+                            bounds = result.getbbox()
+                            if bounds is None:
+                                self.fail("Expected a visible watermark")
+                            x, y, right, bottom = bounds
                             self.assertAlmostEqual(right - x, size[0] * 0.2, delta=1)
                             horizontal = {"left": x, "center": x + right - size[0],
                                           "right": size[0] - right}
@@ -53,14 +56,19 @@ class ImageWatermarkTests(TestCase):
                             self.assertAlmostEqual(horizontal[col], 0 if col == "center" else 3, delta=1)
                             self.assertAlmostEqual(vertical[row], 0 if row == "middle" else 3, delta=1)
                             if kind:
-                                for _, pixel in result.getcolors(maxcolors=20000):
+                                colors = result.getcolors(maxcolors=20000)
+                                if colors is None:
+                                    self.fail("Unexpected number of colors in text watermark")
+                                for _, pixel in colors:
+                                    if not isinstance(pixel, tuple):
+                                        self.fail("Expected RGBA pixels")
                                     if pixel[3]:
                                         self.assertEqual(pixel[:3], (0, 136, 255))
 
     def test_intrinsic_alpha_and_opacity(self):
         Image.new("RGBA", (40, 20), (255, 0, 0, 128)).save(self.logo)
         for opacity, alpha in (("0", 0), ("50", 64), ("100", 128)):
-            self.assertEqual(self.render(opacity=opacity).getpixel((100, 50))[3], alpha)
+            self.assertEqual(self.render(opacity=opacity).getchannel("A").getpixel((100, 50)), alpha)
 
     def test_rotation_direction_and_fit(self):
         logo = Image.new("RGBA", (40, 20), "red")
@@ -72,7 +80,10 @@ class ImageWatermarkTests(TestCase):
         for angle in ("-180", "45", "180"):
             for width in ("5", "100"):
                 result = self.render(rotation=angle, size=width, position="bottom-right")
-                x, y, right, bottom = result.getbbox()
+                bounds = result.getbbox()
+                if bounds is None:
+                    self.fail("Expected a visible watermark")
+                x, y, right, bottom = bounds
                 self.assertGreaterEqual(min(x, y), 3)
                 self.assertAlmostEqual(right, 197, delta=1)
                 self.assertAlmostEqual(bottom, 97, delta=1)
@@ -80,8 +91,8 @@ class ImageWatermarkTests(TestCase):
     def test_repeat_clips_edges_and_keeps_gap(self):
         tiled = self.render(repeat="true")
         self.assertEqual(tiled.getbbox(), (0, 0, 200, 100))
-        self.assertEqual(tiled.getpixel((122, 50))[3], 0)
-        self.assertEqual(tiled.getpixel((125, 50))[3], 255)
+        self.assertEqual(tiled.getchannel("A").getpixel((122, 50)), 0)
+        self.assertEqual(tiled.getchannel("A").getpixel((125, 50)), 255)
         for kind in ({}, {"text": "COPY"}):
             repeated = self.render(repeat="true", rotation="-30", **kind)
             single = self.render(rotation="-30", **kind)
@@ -97,7 +108,10 @@ class ImageWatermarkTests(TestCase):
             Image.new("RGB", (200, 100), "white").save(self.source, exif=exif)
             result = self.render(position="top-left")
             self.assertEqual(result.size, (100, 200))
-            self.assertLess(result.getpixel((10, 7))[1], 40)
+            pixel = result.getpixel((10, 7))
+            if not isinstance(pixel, tuple):
+                self.fail("Expected an RGBA pixel")
+            self.assertLess(pixel[1], 40)
             with Image.open(self.output) as output:
                 self.assertEqual(output.format, "JPEG" if ext == "jpg" else ext.upper())
 

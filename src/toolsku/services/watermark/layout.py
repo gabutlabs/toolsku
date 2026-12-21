@@ -3,7 +3,7 @@
 from collections.abc import Iterator
 from math import ceil, cos, radians, sin
 
-from toolsku.watermark import WatermarkSettings
+from toolsku.schemas.watermark import WatermarkSettings
 
 
 def rotated_size(mark: tuple[float, float], rotation: int) -> tuple[float, float]:

@@ -9,9 +9,9 @@ from pypdf.errors import PyPdfError
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen.canvas import Canvas
 
-from toolsku.watermark import WatermarkError, WatermarkSettings
-from toolsku.watermark_image import render_mark
-from toolsku.watermark_layout import fitted_size, placements, rotated_size
+from toolsku.schemas.watermark import WatermarkError, WatermarkSettings
+from toolsku.services.watermark.image import render_mark
+from toolsku.services.watermark.layout import fitted_size, placements, rotated_size
 
 
 def _geometry(page: PageObject) -> tuple[tuple[float, float], tuple]:

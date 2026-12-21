@@ -10,8 +10,8 @@ from pypdf import PdfReader, PdfWriter
 from pypdf.generic import RectangleObject
 from reportlab.pdfgen.canvas import Canvas
 
-from toolsku.watermark import UploadInfo, WatermarkError, validate_watermark
-from toolsku.watermark_pdf import watermark_pdf
+from toolsku.schemas.watermark import UploadInfo, WatermarkError, validate_watermark
+from toolsku.services.watermark.pdf import watermark_pdf
 
 
 def raster(path: Path, number: int) -> Image.Image:
@@ -65,7 +65,10 @@ class PdfWatermarkTests(TestCase):
         writer.write(str(self.source))
         page = self.stamp(position="top-left").pages[0]
         self.assertEqual(page.cropbox, [-20, 30, 200, 130])
-        transforms = [args for args, op in page.get_contents().operations if op == b"cm"]
+        contents = page.get_contents()
+        if contents is None:
+            self.fail("Expected a PDF content stream")
+        transforms = [args for args, op in contents.operations if op == b"cm"]
         self.assertIn([1, 0, 0, 1, 0, 30], transforms)
 
     def test_page_selection_and_selectable_text(self):
@@ -79,9 +82,15 @@ class PdfWatermarkTests(TestCase):
             self.assertEqual(page.cropbox, before.cropbox)
             self.assertEqual(page.rotation, before.rotation)
             if index == 1:
-                self.assertEqual(page.get_contents().get_data(), before.get_contents().get_data())
+                actual, expected = page.get_contents(), before.get_contents()
+                if actual is None or expected is None:
+                    self.fail("Missing content on an unselected page")
+                self.assertEqual(actual.get_data(), expected.get_data())
             else:
-                self.assertEqual(len(page["/Resources"]["/XObject"]), 1)
+                resources = page["/Resources"]
+                if not isinstance(resources, dict):
+                    self.fail("Expected a PDF resource dictionary")
+                self.assertEqual(len(resources["/XObject"]), 1)
 
     def test_invalid_documents_and_page_bounds(self):
         with self.assertRaises(WatermarkError):
@@ -103,7 +112,10 @@ class PdfWatermarkTests(TestCase):
         self.assertEqual(len(result.pages), 300)
         refs = set()
         for number, page in enumerate(result.pages, 1):
-            objects = page["/Resources"].get("/XObject", {})
+            resources = page["/Resources"]
+            if not isinstance(resources, dict):
+                self.fail("Expected a PDF resource dictionary")
+            objects = resources.get("/XObject", {})
             if number in (1, 5, 101, 201, 299):
                 self.assertEqual(len(objects), 1)
                 refs.add(next(iter(objects.values())).idnum)
@@ -121,7 +133,10 @@ class PdfWatermarkTests(TestCase):
                     with self.subTest(position=position, page=number):
                         page = raster(self.output, number)
                         red, green, _ = page.split()
-                        x, y, right, bottom = ImageChops.subtract(red, green).getbbox()
+                        bounds = ImageChops.subtract(red, green).getbbox()
+                        if bounds is None:
+                            self.fail("Expected a visible watermark")
+                        x, y, right, bottom = bounds
                         width = page.width * 0.2
                         height = width / 2
                         expected_x = {"left": 3, "center": (page.width - width) / 2,
@@ -140,18 +155,27 @@ class PdfWatermarkTests(TestCase):
         Image.new("RGBA", (40, 20), (255, 0, 0, 128)).save(self.logo)
         self.stamp(opacity="50", rotation="90")
         page = raster(self.output, 1)
-        self.assertAlmostEqual(page.getpixel((100, 50))[1], 191, delta=2)
-        self.assertAlmostEqual(page.getpixel((100, 20))[1], 191, delta=2)
+        for point in ((100, 50), (100, 20)):
+            pixel = page.getpixel(point)
+            if not isinstance(pixel, tuple):
+                self.fail("Expected an RGB pixel")
+            self.assertAlmostEqual(pixel[1], 191, delta=2)
         self.assertEqual(page.getpixel((125, 50)), (255, 255, 255))
         for angle, size in (("-180", "5"), ("45", "100"), ("180", "100")):
             self.stamp(text="COPY", color="#0000ff", rotation=angle, size=size)
             red, _, blue = raster(self.output, 1).split()
-            x, y, right, bottom = ImageChops.subtract(blue, red).getbbox()
+            bounds = ImageChops.subtract(blue, red).getbbox()
+            if bounds is None:
+                self.fail("Expected a visible watermark")
+            x, y, right, bottom = bounds
             self.assertGreaterEqual(min(x, y), 2)
             self.assertLessEqual(right - x, 2 * int(size) + 2)
             self.assertLessEqual(bottom, 98)
         self.stamp(repeat="true", rotation="-30")
         red, green, _ = raster(self.output, 1).split()
-        x, y, right, bottom = ImageChops.subtract(red, green).getbbox()
+        bounds = ImageChops.subtract(red, green).getbbox()
+        if bounds is None:
+            self.fail("Expected a visible watermark")
+        x, y, right, bottom = bounds
         self.assertLess(x, 20)
         self.assertGreater(right, 180)

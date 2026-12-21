@@ -1,22 +1,22 @@
 """Render static watermark images in their displayed orientation."""
 
+from math import ceil
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
-from toolsku.compression import MAX_IMAGE_PIXELS
-from toolsku.watermark import UnsupportedFormat, WatermarkError, WatermarkSettings
-from toolsku.watermark_layout import fitted_size, placements
-
-FORMATS = {".jpg": "JPEG", ".jpeg": "JPEG", ".png": "PNG", ".webp": "WEBP"}
+from toolsku.core.constants import MAX_IMAGE_PIXELS
+from toolsku.schemas.watermark import UnsupportedFormat, WatermarkError, WatermarkSettings
+from toolsku.services.watermark.layout import fitted_size, placements
+from toolsku.utils.image import FORMAT_BY_SUFFIX
 
 
 def _read_image(path: Path) -> Image.Image:
-    expected = FORMATS.get(path.suffix.lower())
+    expected = FORMAT_BY_SUFFIX.get(path.suffix.lower())
     if not expected:
         raise UnsupportedFormat("Unsupported image extension.")
     try:
-        with Image.open(path, formats=[expected]) as image:
+        with Image.open(path, formats=[expected.upper()]) as image:
             if image.width * image.height > MAX_IMAGE_PIXELS:
                 raise WatermarkError("Choose an image up to 40 megapixels.")
             if getattr(image, "n_frames", 1) != 1:
@@ -31,7 +31,7 @@ def _text_mask(text: str) -> Image.Image:
     # Resample only the mask so edge smoothing cannot shift the chosen color.
     font = ImageFont.load_default(size=128)
     left, top, right, bottom = font.getbbox(text)
-    mask = Image.new("L", (right - left, bottom - top))
+    mask = Image.new("L", (ceil(right - left), ceil(bottom - top)))
     ImageDraw.Draw(mask).text((-left, -top), text, font=font, fill=255)
     bounds = mask.getbbox()
     if not bounds:
@@ -84,7 +84,7 @@ def watermark_image(
     for x, y in placements(canvas.size, mark.size, settings):
         canvas.alpha_composite(mark, (round(x), round(y)))
 
-    image_format = FORMATS[source.suffix.lower()]
+    image_format = FORMAT_BY_SUFFIX[source.suffix.lower()].upper()
     if image_format == "JPEG":
         canvas = canvas.convert("RGB")
     canvas.save(output, format=image_format, quality=95, lossless=True)

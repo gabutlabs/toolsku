@@ -1,6 +1,6 @@
 from unittest import TestCase
 
-from toolsku.watermark import (
+from toolsku.schemas.watermark import (
     UnsupportedFormat,
     UploadInfo,
     UploadTooLarge,
