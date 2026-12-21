@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f2f5f1">
+    <title>Add a watermark | Toolsku</title>
+    <link rel="stylesheet" href="{{ request.url_for('assets', path='/bootstrap/css/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ request.url_for('assets', path='/css/app.css') }}">
+    <link rel="stylesheet" href="/assets/css/watermark.css">
+    <script type="module" src="/assets/js/watermark.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to watermark editor</a>
+    <div class="page-shell">
+      <header class="brand-bar" aria-label="Toolsku">
+        <a class="brand-link" href="/" aria-label="Toolsku home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M6.75 3.75h7.1l4.4 4.4v11.1a1 1 0 0 1-1 1h-10.5a1 1 0 0 1-1-1v-14.5a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+              <path d="M13.5 4v4.5H18M8.5 12h6.8M8.5 15.5h6.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="brand-name">toolsku</span>
+        </a>
+        <a class="brand-product tools-link" href="/">All tools</a>
+      </header>
+      <main id="main-content" class="content-wrap wm">
+        <h1>Add a watermark</h1>
+        <p class="intro-copy">Preview text or a logo on your PDF or image before you upload it.</p>
+        <form enctype="multipart/form-data" method="post" action="/api/watermark-jobs" class="compression-card" id="editor">
+          <fieldset id="inputs">
+            <legend class="visually-hidden">File and watermark settings</legend>
+            <input class="visually-hidden upload-input" type="file" name="file" id="source" accept=".pdf,.jpg,.jpeg,.png,.webp" required aria-describedby="privacy file-error">
+            <label class="upload-zone" for="source" id="zone">
+              <span class="upload-icon" aria-hidden="true">{% include 'stamp.html' %}</span>
+              <span class="upload-copy">
+                <span class="upload-title" id="filename">Drop a PDF or image here</span>
+                <span class="upload-subtitle">PDF, JPG, PNG or WebP up to 20 MB</span>
+              </span>
+              <span id="choose" class="btn upload-button">Choose file</span>
+            </label>
+            <p id="file-error" class="problem" role="alert"></p>
+            <div id="workspace" hidden>
+              <section aria-label="Watermark preview">
+                <div class="preview-bar">
+                  <h2>Preview</h2>
+                  <div id="pager" hidden>
+                    <button type="button" id="prev" aria-label="Previous page">‹</button>
+                    <span id="counter" aria-live="polite"></span>
+                    <button type="button" id="next" aria-label="Next page">›</button>
+                  </div>
+                </div>
+                <div id="stage">
+                  <canvas id="preview" width="1" height="1" hidden aria-label="Preview of your file"></canvas>
+                  <p id="loading" role="status"></p>
+                </div>
+                <p id="notice" role="status"></p>
+              </section>
+              <div class="settings">
+                <fieldset class="kinds">
+                  <legend class="visually-hidden">Watermark type</legend>
+                  {% for value in ['text', 'logo'] %}
+                  <label><input type="radio" name="kind" value="{{ value }}" {% if loop.first %}checked{% endif %}> {{ value|capitalize }}</label>
+                  {% endfor %}
+                </fieldset>
+                <div class="text-row" id="text-fields">
+                  <label>Watermark text<input class="form-control" name="text" value="COPY" required maxlength="120" pattern=".*\S.*"></label>
+                  <label>Color<input class="form-control" name="color" type="color" value="#000000"></label>
+                </div>
+                <label id="logo-field" hidden>Logo image
+                  <input class="form-control" type="file" name="logo" accept=".jpg,.jpeg,.png,.webp" disabled required aria-describedby="logo-help">
+                  <small id="logo-help">JPG, PNG or WebP up to 5 MB</small>
+                </label>
+                {% for key, label, low, high, value, unit in [('size','Width',5,100,30,'%'), ('opacity','Opacity',0,100,40,'%'), ('rotation','Rotation',-180,180,0,'°')] %}
+                <label class="slider">{{ label }}
+                  <input type="range" name="{{ key }}" min="{{ low }}" max="{{ high }}" value="{{ value }}">
+                  <span aria-hidden="true" data-unit="{{ unit }}">{{ value }}{{ unit }}</span>
+                </label>
+                {% endfor %}
+                <label class="check"><input type="checkbox" name="repeat" value="true"> Repeat across the page</label>
+                <fieldset id="positions">
+                  <legend>Position</legend>
+                  <div class="locations">
+                    {% for key in ['top-left','top-center','top-right','middle-left','center','middle-right','bottom-left','bottom-center','bottom-right'] %}
+                    <label><input class="visually-hidden" type="radio" name="position" value="{{ key }}" {% if key == 'center' %}checked{% endif %}><span class="visually-hidden">{{ key|replace('-', ' ')|capitalize }}</span></label>
+                    {% endfor %}
+                  </div>
+                  <span id="location">Center</span>
+                </fieldset>
+                <div id="page-options" hidden>
+                  <label>PDF pages
+                    <select class="form-select" id="scope">
+                      <option value="all">All pages</option>
+                      <option value="some">Selected pages</option>
+                    </select>
+                  </label>
+                  <label id="ranges" hidden>Page numbers
+                    <input class="form-control" name="pages" required disabled aria-describedby="page-help">
+                    <small id="page-help">Use commas and ranges, for example 1,3-5.</small>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </fieldset>
+          <div class="actions">
+            <p id="privacy">When you select Apply watermark, Toolsku uploads your files to the server. It deletes the originals after processing and keeps the result for 15 minutes.</p>
+            <div id="controls" hidden>
+              <button id="apply" type="submit">Apply watermark</button>
+              <a id="download" hidden download>Download file</a>
+            </div>
+          </div>
+          <p id="progress" role="status"></p>
+        </form>
+        <noscript>Enable JavaScript to preview and apply a watermark.</noscript>
+      </main>
+    </div>
+  </body>
+</html>

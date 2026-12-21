@@ -1,0 +1,1 @@
+Local browser assets from [pdfjs-dist 6.5.438](https://www.npmjs.com/package/pdfjs-dist/v/6.5.438). Keep the main, worker and renderer modules on the same version. Copy the minified modules from the package build directory, plus cmaps, standard_fonts, wasm and the associated licenses. No runtime CDN is required.

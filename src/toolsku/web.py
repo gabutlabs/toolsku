@@ -17,6 +17,8 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from toolsku.watermark_api import router as watermark_router
+from toolsku.watermark_jobs import watermark_service
 from toolsku.compression import (
     CompressionError,
     ImageTooLargeError,
@@ -238,7 +240,8 @@ async def lifespan(app: FastAPI):
     worker = asyncio.create_task(process_queue(app))
     logger.info("Compression worker started")
     try:
-        yield
+        async with watermark_service() as app.state.watermarks:
+            yield
     finally:
         logger.info("Application shutting down")
         worker.cancel()
@@ -253,6 +256,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Toolsku File Compression", lifespan=lifespan)
+app.include_router(watermark_router)
 app.mount("/assets", StaticFiles(directory=ASSETS_DIR), name="assets")
 templates = Jinja2Templates(directory=VIEWS_DIR)
 
@@ -260,6 +264,13 @@ templates = Jinja2Templates(directory=VIEWS_DIR)
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(request=request, name="tools.html", context={})
+
+
+@app.get("/watermark", response_class=HTMLResponse)
+async def watermark(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request=request, name="watermark.html", headers={"Cache-Control": "no-store"}
+    )
 
 
 @app.get("/pdf", response_class=HTMLResponse)

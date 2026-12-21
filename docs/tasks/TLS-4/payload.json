@@ -1,0 +1,20 @@
+{
+  "pdf_text": {
+    "file": "@sample.pdf",
+    "kind": "text",
+    "text": "COPY",
+    "color": "#224488",
+    "pages": "1,3-5",
+    "position": "top-right",
+    "size": "30",
+    "opacity": "40",
+    "rotation": "0"
+  },
+  "image_logo": {
+    "file": "@photo.webp",
+    "kind": "logo",
+    "logo": "@logo.png",
+    "repeat": "true",
+    "rotation": "-30"
+  }
+}

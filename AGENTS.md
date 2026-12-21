@@ -49,7 +49,7 @@ Resolve antislop's usage mode and visual direction before UI work, then run its 
 
 ### Task workflow
 
-1. Clarify requirements before drafting the plan. For each Jira task, create `docs/tasks/{jira-key}/plan.md` and `test-case.md`. The plan records the story, fields, acceptance criteria, security guidance when relevant, and small reviewable implementation points. Test cases state expected results. Add `payload.json` when reusable manual-test payloads are needed.
+1. Write all repository and task documentation in English. Clarify requirements before drafting the plan. For each Jira task, create `docs/tasks/{jira-key}/plan.md` and `test-case.md`. The plan records the story, fields, acceptance criteria, security guidance when relevant, and small reviewable implementation points. Test cases state expected results. Add `payload.json` when reusable manual-test payloads are needed.
 2. Add `api-doc.md` when creating an API or changing an API contract, including its method, path, parameters, request payload, or response payload. Document each affected endpoint with parameters, headers/authentication, example `curl` commands, request and response examples, and expected status codes. Never include real secrets.
 3. Finish and obtain explicit approval for every required task document before writing implementation code. Do not begin coding while any required document is unapproved. If a later discovery changes the approved scope or contract, update the affected documents and get approval before continuing.
 4. After document approval, implement one small plan point at a time. Run the agreed checks, present that point's result for review, then stop. Continue only after the user explicitly approves the completed point; repeat this gate for every point.
