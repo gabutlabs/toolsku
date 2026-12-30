@@ -38,5 +38,12 @@ Implementation begins only after all required documents are explicitly approved.
 |---|---|---|
 | 1 | Add KB request validation and public job target propagation, resolve exact bytes in PDF worker, guard target result by actual file size and use correct unit in failure message. Keep service/quality profiles and other tools unchanged. Update OpenAPI regression and API/worker tests. | T01–T10, T13 |
 | 2 | Integrate Custom KB/MB choice in existing PDF form and JS; follow installed antislop core and relevant UI/copy/accessibility/responsive skills; preserve existing visual direction, run delivery gate and capture desktop/mobile evidence. Verify full real PDF flow. | T11–T14 |
+| 3 (approved) | Version the PDF template's app.css and app.js URLs together for TLS-10. Preserve the existing layout, form behavior and API. Verify selection after upgrading with cached assets. | T11, T12, T15 |
+
+### Point 3 regression
+
+Chrome reproduced the stuck Recommended highlight and disabled Custom controls when the TLS-10 template loaded pre-TLS-10 assets. The previous script looks for `#custom-size-mb` while the current template uses `#custom-size`. The previous stylesheet also stacks the controls. With current assets all four labels work. The source of the stale files in the reported environment is unconfirmed.
+
+Acceptance requires a normal reload after upgrade to request current assets, update the highlight on each selection and enable both Custom controls only when Custom is selected and the form is idle.
 
 If a discovery changes scope or API behavior, update the affected required documents and obtain approval before further implementation.

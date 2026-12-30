@@ -6,7 +6,8 @@
     <meta name="theme-color" content="#f2f5f1">
     <title>Compress a PDF | Toolsku</title>
     <link rel="stylesheet" href="{{ request.url_for('assets', path='/bootstrap/css/bootstrap.min.css') }}">
-    <link rel="stylesheet" href="{{ request.url_for('assets', path='/css/app.css') }}">
+    {% set asset_version = "tls-10" %}
+    <link rel="stylesheet" href="{{ request.url_for('assets', path='/css/app.css') }}?v={{ asset_version }}">
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to PDF compression</a>
@@ -186,6 +187,6 @@
       </main>
       <footer class="page-footer">A simple PDF tool from Toolsku</footer>
     </div>
-    <script src="{{ request.url_for('assets', path='/js/app.js') }}" defer></script>
+    <script src="{{ request.url_for('assets', path='/js/app.js') }}?v={{ asset_version }}" defer></script>
   </body>
 </html>

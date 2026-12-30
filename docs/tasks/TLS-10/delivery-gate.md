@@ -47,3 +47,9 @@ Screenshots: [desktop](screenshots/desktop.png), [mobile](screenshots/mobile.png
 | Purpose-Gate, Liveliness, C-1 to C-5 | PASS for bounded edit: accent, typography, spacing rhythm, selector and focal action follow existing design; each changed element exists to make the exact size choice understandable. No decorative feature or added asset. |
 
 Untouched blocks outside the bounded edit (navigation redesign, new media, testimonials, theme toggles, full-site audit): N/A. Physical mobile keyboard behavior, screen-reader session and real-user Web Vitals were not measured; responsive browser verification is not a full accessibility certification. No commit, push or deployment performed.
+
+## Point 3 | PDF asset cache regression
+
+PASS for T15 and the affected interaction checks (R-32, R-35, R-39). Headless Chrome loaded the previous page and cacheable assets from a loopback server, then reloaded normally at the same URL with the current FastAPI-rendered page. At 1100 px and 375 px both requests used `?v=tls-10`. Desktop clicks and emulated mobile taps selected 1 MB, 2 MB, Custom and Recommended in order. Custom enabled both fields and submitted only `custom_size_kb=300` in FormData. Recommended disabled both and omitted custom values. ArrowRight selected 1 MB. No uncaught page errors or horizontal overflow. No layout or API changes.
+
+All 64 unittest cases, JavaScript syntax and diff checks passed. The asset version is manual. Bump it when the PDF template needs new CSS or JavaScript. Production caching and physical devices were not tested.
