@@ -107,13 +107,21 @@
                   <span class="target-description">Set a whole-number target</span>
                 </label>
                 <div class="custom-size-field">
-                  <label class="form-label" for="custom-size-mb">Target size</label>
-                  <div class="input-group">
-                    <input class="form-control" type="text" id="custom-size-mb" name="custom_size_mb" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="3" aria-describedby="custom-size-hint custom-size-error" disabled>
-                    <span class="input-group-text">MB</span>
+                  <div class="pdf-custom-controls">
+                    <div>
+                      <label class="form-label" for="custom-size">Target size</label>
+                      <input class="form-control" type="text" id="custom-size" name="custom_size_mb" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="3" aria-describedby="custom-size-hint custom-size-error" disabled>
+                    </div>
+                    <div>
+                      <label class="form-label" for="custom-unit">Unit</label>
+                      <select class="form-select" id="custom-unit" aria-describedby="custom-size-hint" disabled>
+                        <option value="mb" selected>MB</option>
+                        <option value="kb">KB</option>
+                      </select>
+                    </div>
                   </div>
-                  <span class="form-text" id="custom-size-hint">Whole numbers only</span>
-                  <span class="field-error" id="custom-size-error" hidden></span>
+                  <span class="form-text" id="custom-size-hint">Whole numbers, at least 1 MB</span>
+                  <span class="field-error" id="custom-size-error" role="alert" hidden></span>
                 </div>
               </div>
             </fieldset>

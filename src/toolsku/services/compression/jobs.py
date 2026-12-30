@@ -66,6 +66,7 @@ def _prepare_job(
             output_path=directory / "compressed.pdf",
             original_size=_store(upload, source, is_pdf=True),
             target_mb=settings.target_mb,
+            target_kb=settings.custom_size_kb,
         )
 
     source = directory / "source-image"
@@ -91,6 +92,13 @@ def _prepare_job(
 
 def _missed_target_message(job: CompressionJob, size: int) -> str:
     if job.kind == "pdf":
+        if job.target_kb is not None:
+            smallest_size_kb = (size + 999) // 1_000
+            return (
+                f"We couldn't reduce this PDF to {job.target_kb} KB or less. "
+                f"The smallest result was {smallest_size_kb} KB. "
+                "Try a larger target."
+            )
         smallest_size_mb = (size + 9_999) // 10_000 / 100
         return (
             f"We couldn't reduce this PDF to {job.target_mb} MB or less. "
@@ -108,12 +116,18 @@ def _missed_target_message(job: CompressionJob, size: int) -> str:
 
 def finish_job(job: CompressionJob, outcome: CompressionOutcome) -> None:
     """Publish only outputs that satisfy the requested size, if any."""
-    job.output_size = outcome.output_size
-    job.target_met = outcome.target_met
+    output_size = outcome.output_size
+    target_met = outcome.target_met
+    target_bytes = job.target_bytes
+    if job.kind == "pdf" and target_bytes is not None:
+        output_size = job.output_path.stat().st_size
+        target_met = outcome.target_met is True and output_size <= target_bytes
+    job.output_size = output_size
+    job.target_met = target_met
     job.output_format = outcome.output_format
-    if outcome.target_met is False:
+    if target_met is False:
         job.status = "failed"
-        job.message = _missed_target_message(job, outcome.output_size)
+        job.message = _missed_target_message(job, output_size)
         logger.warning("%s target not met id=%s output_bytes=%s", job.kind, job.id, job.output_size)
         return
     job.status = "completed"

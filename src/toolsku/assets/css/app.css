@@ -522,6 +522,57 @@ h1 {
   background: #f1f4f1;
 }
 
+.pdf-custom-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(4.75rem, auto);
+  gap: 0.5rem;
+}
+
+.pdf-custom-controls > div {
+  min-width: 0;
+}
+
+.pdf-custom-controls .form-control,
+.pdf-custom-controls .form-select {
+  min-height: 2.75rem;
+  color: var(--ink);
+  border-color: #7c9184;
+  font-size: 1rem;
+}
+
+.pdf-custom-controls .form-select,
+.pdf-custom-controls label {
+  cursor: pointer;
+}
+
+.pdf-custom-controls > div:has(:disabled) label {
+  cursor: not-allowed;
+}
+
+.pdf-custom-controls .form-select:hover:not(:disabled),
+.pdf-custom-controls .form-control:hover:not(:disabled) {
+  border-color: var(--brand);
+}
+
+.pdf-custom-controls .form-select:active:not(:disabled) {
+  border-color: var(--brand-hover);
+}
+
+.pdf-custom-controls .form-select:disabled {
+  cursor: not-allowed;
+  background-color: #f1f4f1;
+}
+
+.pdf-custom-controls .form-control:disabled {
+  cursor: not-allowed;
+}
+
+.pdf-custom-controls .form-select:focus-visible {
+  outline: 3px solid #357f63;
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
 .size-examples {
   display: flex;
   flex-wrap: wrap;
@@ -889,6 +940,12 @@ h1 {
 
   .saved-stat {
     flex-basis: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  #compression-form .target-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

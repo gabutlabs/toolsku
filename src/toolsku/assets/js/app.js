@@ -3,7 +3,9 @@ const fileInput = document.querySelector("#pdf-file");
 const uploadZone = document.querySelector("#upload-zone");
 const selectedFile = document.querySelector("#selected-file");
 const fileError = document.querySelector("#file-error");
-const customInput = document.querySelector("#custom-size-mb");
+const customInput = document.querySelector("#custom-size");
+const customUnit = document.querySelector("#custom-unit");
+const customHint = document.querySelector("#custom-size-hint");
 const customError = document.querySelector("#custom-size-error");
 const targetCards = [...document.querySelectorAll(".target-card")];
 const jobPanel = document.querySelector("#job-panel");
@@ -70,9 +72,17 @@ function showFile(file) {
   selectedFile.hidden = false;
 }
 
+function syncCustomUnit() {
+  const isKB = customUnit.value === "kb";
+  customInput.name = isKB ? "custom_size_kb" : "custom_size_mb";
+  customInput.placeholder = isKB ? "300" : "3";
+  customHint.textContent = isKB ? "Whole numbers, 1 to 50,000 KB" : "Whole numbers, at least 1 MB";
+}
+
 function syncTargetSelection() {
   const isCustom = selectedTarget() === "custom";
   customInput.disabled = !isCustom;
+  customUnit.disabled = !isCustom;
   customInput.required = isCustom;
   targetCards.forEach((card) => {
     card.classList.toggle("is-selected", card.querySelector(".btn-check").checked);
@@ -86,6 +96,7 @@ function setBusy(busy) {
     input.disabled = busy;
   });
   customInput.disabled = busy || selectedTarget() !== "custom";
+  customUnit.disabled = customInput.disabled;
   document.querySelector("#remove-file").disabled = busy;
   compressButton.disabled = busy;
   compressButton.textContent = busy ? "Uploading PDF…" : "Compress PDF";
@@ -141,7 +152,9 @@ function showResult(job) {
   statusDescription.textContent = job.filename;
   document.querySelector("#result-message").textContent = job.message;
   document.querySelector("#original-size").textContent = formatSize(job.original_size);
-  document.querySelector("#compressed-size").textContent = formatSize(job.output_size);
+  document.querySelector("#compressed-size").textContent = job.target_kb !== null
+    ? `${(job.output_size / 1_000).toLocaleString("en-US", { maximumFractionDigits: 3 })} KB`
+    : formatSize(job.output_size);
   document.querySelector("#download-button").href = job.download_url;
 
   const savedStat = document.querySelector("#saved-stat");
@@ -159,6 +172,7 @@ function resetForm() {
   activeJobId = null;
   polling = false;
   form.reset();
+  syncCustomUnit();
   fileInput.value = "";
   customInput.value = "";
   lastValidCustomValue = "";
@@ -244,6 +258,13 @@ document.querySelectorAll('input[name="size_option"]').forEach((input) => {
   });
 });
 
+customUnit.addEventListener("change", () => {
+  customInput.value = "";
+  lastValidCustomValue = "";
+  setCustomError("");
+  syncCustomUnit();
+});
+
 customInput.addEventListener("beforeinput", (event) => {
   if (event.data && /\D/.test(event.data)) {
     event.preventDefault();
@@ -311,8 +332,12 @@ form.addEventListener("submit", async (event) => {
       customInput.focus();
       return;
     }
-    if (!customInput.value || Number(customInput.value) < 1) {
-      setCustomError("Enter a whole-number target of at least 1 MB.");
+    const isKB = customUnit.value === "kb";
+    const value = Number(customInput.value);
+    if (!/^[0-9]+$/.test(customInput.value) || !Number.isFinite(value) || value < 1
+        || (isKB && value > MAX_UPLOAD_BYTES / 1_000)) {
+      setCustomError(isKB ? "Enter a whole number from 1 to 50,000 KB."
+        : "Enter a whole-number target of at least 1 MB.");
       customInput.focus();
       return;
     }
@@ -336,4 +361,5 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
+syncCustomUnit();
 syncTargetSelection();

@@ -73,6 +73,8 @@ class RouteTests(TestCase):
             expected = {"file": None, "size_option": "recommended", "custom_size_" + unit: None}
             if unit == "kb":
                 expected["output_format"] = "source"
+            else:
+                expected["custom_size_kb"] = None
             self.assertEqual({k: v.get("default") for k, v in schema["properties"].items()}, expected)
         self.assertNotIn("requestBody", spec["paths"]["/api/watermark-jobs"]["post"])
 

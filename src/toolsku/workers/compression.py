@@ -16,12 +16,10 @@ from toolsku.utils.file import run_file_task
 
 
 def _compress(job: CompressionJob) -> CompressionOutcome:
-    """Convert the form's decimal KB or MB target to bytes once per job."""
+    """Run the encoder with the exact decimal target in bytes."""
     if job.kind == "image":
-        target = job.target_kb * 1_000 if job.target_kb is not None else None
-        return compress_image(job.source_path, job.output_path, target, job.output_format)
-    target = job.target_mb * 1_000_000 if job.target_mb is not None else None
-    return compress_pdf(job.source_path, job.output_path, target)
+        return compress_image(job.source_path, job.output_path, job.target_bytes, job.output_format)
+    return compress_pdf(job.source_path, job.output_path, job.target_bytes)
 
 
 async def process_queue(service: CompressionJobs) -> None:

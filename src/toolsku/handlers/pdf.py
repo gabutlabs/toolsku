@@ -15,10 +15,15 @@ async def create_job(
     file: Annotated[UploadFile, File()],
     size_option: Annotated[str, Form()] = "recommended",
     custom_size_mb: Annotated[str | None, Form()] = None,
+    custom_size_kb: Annotated[str | None, Form()] = None,
 ) -> dict[str, object]:
     try:
         settings = PDFCompressionRequest.model_validate(
-            {"size_option": size_option, "custom_size_mb": custom_size_mb}
+            {
+                "size_option": size_option,
+                "custom_size_mb": custom_size_mb,
+                "custom_size_kb": custom_size_kb,
+            }
         )
     except ValidationError as exc:
         detail, reason = pdf_validation_error(exc)
