@@ -27,25 +27,15 @@ There is no commit history or established convention. Use a short imperative sub
 
 Do not read files matched by `.gitignore` or non-example configuration files such as `.env`, YAML, TOML, or INI. Example configurations such as `.env.example` may be read.
 
-For backend work, prioritize correct, readable logic and use `ponytail` to keep changes small and complete. Follow `fastapi` guidance for FastAPI endpoints. Use reusable functions where useful; watch for N+1 queries, mapping bottlenecks, race conditions, and performance.
+For backend work, prioritize correct, readable logic and make the smallest complete change without speculative abstractions. Follow `fastapi` guidance for FastAPI endpoints. Use reusable functions where useful; watch for N+1 queries, mapping bottlenecks, race conditions, and performance.
 
 For security-sensitive work, research official OWASP and framework guidance and record sources and mitigations in the plan. Validate untrusted input server-side; enable Jinja HTML autoescape and do not mark untrusted values safe. Use context-appropriate output encoding and parameterized SQL; allowlist dynamic SQL identifiers and sort directions. Protect cookie/session-authenticated state changes from CSRF; never mutate state through `GET`. See [Jinja autoescape](https://jinja.palletsprojects.com/en/stable/api/), [OWASP XSS](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html), [SQL injection](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html), [CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html), and [ASVS](https://asvs.owasp.org/).
 
-For JavaScript, CSS, Bootstrap, or Tailwind work, apply `antislop` to visual and interaction decisions. Use plain JavaScript unless a framework is requested. In Vue or React, give each reusable component one responsibility. In brainstorming, correct inaccurate assumptions with reasons and offer a practical recommendation.
+For JavaScript, CSS, Bootstrap, or Tailwind work, follow existing visual and interaction conventions. Use plain JavaScript unless a framework is requested. In Vue or React, give each reusable component one responsibility. In brainstorming, correct inaccurate assumptions with reasons and offer a practical recommendation.
 
-<!-- antislop:start -->
-## antislop
+### UI/UX quality
 
-For UI, copy, accessibility, and responsive layout work, read the installed antislop core and the relevant skill files:
-
-- Core: `/Users/madina/.codex/plugins/cache/anti-slop/antislop/3.2.20/antislop.md`
-- UI: `/Users/madina/.codex/plugins/cache/anti-slop/antislop/3.2.20/skills/antislop-ui/SKILL.md`
-- Copy: `/Users/madina/.codex/plugins/cache/anti-slop/antislop/3.2.20/skills/antislop-copywriting/SKILL.md`
-- Accessibility: `/Users/madina/.codex/plugins/cache/anti-slop/antislop/3.2.20/skills/antislop-human/SKILL.md`
-- Responsive layout: `/Users/madina/.codex/plugins/cache/anti-slop/antislop/3.2.20/skills/antislop-layoutmobile/SKILL.md`
-
-Resolve antislop's usage mode and visual direction before UI work, then run its Delivery Gate before delivery.
-<!-- antislop:end -->
+Follow the existing design system and product brief. Keep interfaces clear, responsive, and accessible; use visible focus, recognizable interactive controls, subtle hover feedback and pointer cursors on clickable controls. Verify desktop and mobile layouts, keyboard/touch interactions, and relevant loading, empty, error and success states.
 
 ### Task workflow
 
