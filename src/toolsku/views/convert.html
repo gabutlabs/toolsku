@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f2f5f1">
+    <title>Convert files | Toolsku</title>
+    <link rel="stylesheet" href="{{ request.url_for('assets', path='/bootstrap/css/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ request.url_for('assets', path='/css/app.css') }}">
+    <link rel="stylesheet" href="/assets/css/convert.css">
+    <script type="module" src="/assets/js/convert.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to file converter</a>
+    <div class="page-shell">
+      <header class="brand-bar" aria-label="Toolsku">
+        <a class="brand-link" href="/" aria-label="Toolsku home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M6.75 3.75h7.1l4.4 4.4v11.1a1 1 0 0 1-1 1h-10.5a1 1 0 0 1-1-1v-14.5a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+              <path d="M13.5 4v4.5H18M8.5 12h6.8M8.5 15.5h6.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="brand-name">toolsku</span>
+        </a>
+        <a class="brand-product tools-link" href="/">All tools</a>
+      </header>
+      <main id="main-content" class="content-wrap">
+        <h1>Convert files</h1>
+        <p class="intro-copy">Combine images into one PDF or save PDF pages as JPG or PNG.</p>
+        <form class="compression-card" id="editor" method="post" action="/api/convert-jobs" enctype="multipart/form-data">
+          <fieldset id="inputs">
+            <legend class="visually-hidden">Files and conversion settings</legend>
+            <input id="source" class="visually-hidden upload-input" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp">
+            <label class="upload-zone" id="zone" for="source">
+              <span class="upload-icon" aria-hidden="true">{% include 'convert-icon.html' %}</span>
+              <span class="upload-copy">
+                <span class="upload-title" id="title">Drop one PDF or up to 30 images here</span>
+                <span class="upload-subtitle" id="size">PDF, JPG, PNG or WebP · 50 MB total</span>
+              </span>
+              <span class="btn upload-button" id="choose">Choose files</span>
+            </label>
+            {% macro choice(name, label, choices) %}
+            <label>{{ label }}
+              <select class="form-select" name="{{ name }}">
+                {% for value, text in choices %}<option value="{{ value }}">{{ text }}</option>{% endfor %}
+              </select>
+            </label>
+            {% endmacro %}
+            <fieldset id="images" hidden disabled>
+              <legend>Images to PDF</legend>
+              <ol id="order"></ol>
+              <div class="options">
+                {{ choice('page_size', 'Page size', [('original','Original'),('a4','A4'),('letter','Letter')]) }}
+                {{ choice('orientation', 'Orientation', [('auto','Auto'),('portrait','Portrait'),('landscape','Landscape')]) }}
+                {{ choice('margin', 'Margins', [('none','None'),('small','Small (5 mm)'),('large','Large (10 mm)')]) }}
+              </div>
+            </fieldset>
+            <fieldset id="pdf" hidden disabled>
+              <legend>PDF to images</legend>
+              <div class="row-actions">
+                <label for="pages">Pages to convert</label>
+                <button type="button" id="all">All pages</button>
+                <button type="button" id="none">Deselect all</button>
+              </div>
+              <input class="form-control" id="pages" name="pages" maxlength="4096" placeholder="1,3-5" aria-describedby="selection">
+              <p id="selection" role="status"></p>
+              <div id="thumbs"></div>
+              <div class="row-actions" id="pager" hidden>
+                <button type="button" id="prev">Previous</button>
+                <span id="counter"></span>
+                <button type="button" id="next">Next</button>
+              </div>
+              <div class="options">
+                {{ choice('format', 'Format', [('jpg','JPG'),('png','PNG')]) }}
+                {{ choice('quality', 'Quality', [('standard','Standard · 150 DPI'),('high','High · 300 DPI')]) }}
+              </div>
+            </fieldset>
+          </fieldset>
+          <p id="problem" role="alert"></p>
+          <p id="status" role="status"></p>
+          <div class="row-actions" id="actions" hidden>
+            <button type="button" id="clear">Clear</button>
+            <button type="submit" id="convert">Convert</button>
+            <a id="download" download hidden>Download</a>
+          </div>
+          <p class="upload-help">Files upload only when you choose Convert. Downloads expire after 15 minutes.</p>
+        </form>
+      </main>
+    </div>
+  </body>
+</html>
