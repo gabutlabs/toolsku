@@ -1,0 +1,50 @@
+h1 { max-width: none; font-size: clamp(2rem, 4vw, 2.65rem); }
+#editor { margin-top: 1.4rem; padding: clamp(1rem, 3vw, 1.6rem); }
+#editor legend { margin: 1rem 0 .6rem; font-size: 1.2rem; font-weight: 700; }
+#editor p { margin: .7rem 0 0; color: var(--muted); font-size: .9rem; }
+#editor p:empty, [hidden] { display: none !important; }
+#editor #problem, #selection.invalid { color: var(--danger); }
+#editor button, #download {
+  min-width: 44px;
+  min-height: 44px;
+  padding: .4rem .65rem;
+  color: var(--brand-hover);
+  background: white;
+  border: 1px solid #718a7a;
+  border-radius: .5rem;
+  font-weight: 650;
+  cursor: pointer;
+  text-decoration: none;
+}
+#editor button:enabled:hover { background: var(--brand-soft); }
+#editor #convert, #download { background: var(--brand); color: white; padding: .6rem 1.5rem; }
+#editor #convert:enabled:hover, #download:hover { background: var(--brand-hover); }
+#editor :disabled:not(fieldset) { opacity: .55; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--brand-hover) !important; outline-offset: 2px; }
+#title, #order span { overflow-wrap: anywhere; min-width: 0; }
+#editor:has(#actions:not([hidden])) #zone { min-height: 0; padding: .65rem; }
+.options { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); margin-top: 1rem; }
+.options label { font-weight: 600; }
+.form-select, .form-control { margin-top: .35rem; min-height: 44px; }
+.row-actions, #order li { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+#actions, #pager { justify-content: space-between; margin-top: 1rem; }
+.row-actions label { margin-right: auto; font-weight: 600; }
+#order { padding: 0; }
+#order li { padding: .6rem 0; border-bottom: 1px solid var(--line); cursor: grab; }
+#order span { flex: 1 1 8rem; }
+#order canvas { width: 64px; height: 64px; object-fit: contain; }
+#thumbs { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: .6rem; margin-top: .75rem; }
+#thumbs button { font-size: .9rem; padding: .4rem; }
+#thumbs canvas { display: block; width: 100%; height: 110px; object-fit: contain; }
+#thumbs [aria-pressed=true] { background: var(--brand-soft); box-shadow: inset 0 0 0 2px var(--brand); }
+#thumbs [aria-pressed=true]::after { content: " ✓"; }
+@media (max-width: 550px) {
+  #thumbs { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  #order .row-actions { width: 100%; }
+  #order button { flex: auto; padding: .35rem; }
+  .row-actions label { width: 100%; }
+}
+@media (max-width: 480px) {
+  #zone { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  #choose { grid-column: 1 / -1; min-height: 44px; }
+}

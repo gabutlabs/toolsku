@@ -23,3 +23,9 @@ async def pdf_compressor(request: Request) -> HTMLResponse:
 
 async def image_compressor(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(request=request, name="images.html", context={})
+
+
+async def convert(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request=request, name="convert.html", headers={"Cache-Control": "no-store"}
+    )

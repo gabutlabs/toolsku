@@ -6,11 +6,12 @@ from toolsku.web import app
 
 
 PAGES = {"/": "home", "/pdf": "pdf_compressor", "/images": "image_compressor",
-         "/watermark": "watermark"}
+         "/convert": "convert", "/watermark": "watermark"}
 JOBS = {
     "/api/jobs": ("create_job", "get_job", "download_job"),
     "/api/image-jobs": ("create_image_job", "get_image_job", "download_image_job"),
     "/api/watermark-jobs": ("submit", "status", "download"),
+    "/api/convert-jobs": ("submit", "status", "download"),
 }
 
 
@@ -46,7 +47,7 @@ class RouteTests(TestCase):
                                  [("job_id", "path", True, "string")] if "{job_id}" in path else [])
                 success = "202" if method == "POST" else "200"
                 codes = {success}
-                if path not in PAGES and path != "/api/watermark-jobs":
+                if path not in PAGES and path not in ("/api/watermark-jobs", "/api/convert-jobs"):
                     codes.add("422")
                 self.assertEqual(set(op["responses"]), codes)
                 # Download handlers actually return attachments, tested separately.
@@ -56,7 +57,7 @@ class RouteTests(TestCase):
                 schema = content[media]["schema"]
                 if path in PAGES:
                     self.assertEqual(schema, {"type": "string"})
-                elif path.endswith("/download") or path.startswith("/api/watermark-jobs"):
+                elif path.endswith("/download") or path.startswith(("/api/watermark-jobs", "/api/convert-jobs")):
                     self.assertEqual(schema, {})
                 else:
                     self.assertEqual(schema["type"], "object")

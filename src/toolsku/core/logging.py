@@ -55,7 +55,7 @@ class DailyFileHandler(logging.Handler):
 
 
 def _exclude_private_urls(record: logging.LogRecord) -> bool:
-    return "/api/watermark-jobs" not in record.getMessage()
+    return not any(path in record.getMessage() for path in ("/api/watermark-jobs", "/api/convert-jobs"))
 
 
 @contextmanager
