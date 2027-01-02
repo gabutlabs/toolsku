@@ -1,12 +1,12 @@
 # TLS-9 — Toolsku continuous integration
 
-**Awaiting Alwi's approval** of this plan and [test cases](test-case.md). Planning only. Baseline `dbf5c634ed958ff1f6ea44be0fb6db0496ba68ac` on `tls-9-ci-cd-configuration`.
+**Awaiting the maintainer's approval** of this plan and [test cases](test-case.md). Planning only. Baseline `dbf5c634ed958ff1f6ea44be0fb6db0496ba68ac` on `tls-9-ci-cd-configuration`.
 
 ## Story and scope
 
 As maintainer, I want evidence that a proposed change and the commit that actually lands on main both build and pass the full suite. Continuous integration (CI) gives that evidence for one Git revision. A pull request checks a proposed merge. The final commit can differ, particularly after a squash, so it needs its own check.
 
-Continuous delivery (CD) uses that evidence to decide whether a revision is eligible for release. A green check never authorizes deployment by itself. Alwi will configure Dagu separately in a coordinator-led tutorial. This task proposes only `.github/workflows/ci.yaml`. No application, dependency, API, repository settings, container publishing or deployment changes. No API document or reusable request payload is needed.
+Continuous delivery (CD) uses that evidence to decide whether a revision is eligible for release. A green check never authorizes deployment by itself. The maintainer will configure Dagu separately in a coordinator-led tutorial. This task proposes only `.github/workflows/ci.yaml`. No application, dependency, API, repository settings, container publishing or deployment changes. No API document or reusable request payload is needed.
 
 ## Workflow fields and acceptance criteria
 
@@ -60,6 +60,6 @@ Treat PR code, tests and build hooks as untrusted. Never interpolate PR metadata
 
 ## Future Dagu tutorial contract only
 
-1. Alwi selects a full main commit SHA S. From trusted GitHub metadata verify the canonical repository, approved workflow ID and path, event `push`, branch `main` (ref `refs/heads/main`), `head_sha == S`, completed status and success conclusion. Require successful `verify` and all required steps in the latest applicable attempt. Record run ID and attempt. Reject ambiguous, missing, stale or inaccessible evidence and every PR run.
+1. The maintainer selects a full main commit SHA S. From trusted GitHub metadata verify the canonical repository, approved workflow ID and path, event `push`, branch `main` (ref `refs/heads/main`), `head_sha == S`, completed status and success conclusion. Require successful `verify` and all required steps in the latest applicable attempt. Record run ID and attempt. Reject ambiguous, missing, stale or inaccessible evidence and every PR run.
 2. Serialize releases, recheck the gate and current main SHA before proceeding. If main advanced, stop and qualify the new SHA separately. With explicit release approval, check out S detached and verify HEAD equals S. Never pull a moving branch or use a floating image tag. Bind any future image digest to S and record the previous known-good digest and configuration. CI here produces no deployable image.
 3. Preserve persistent volumes. Require a bounded readiness check and a synthetic file submission, status and valid download before declaring success. On failure halt promotion, use the authorized rollback procedure to restore the previous digest and configuration, then repeat health and functional checks. Escalate failed recovery. Rehearse separately before enabling releases.
